@@ -22,3 +22,6 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Personal project report (not part of the public repository)
+docs/*.docx
