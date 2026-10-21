@@ -4,6 +4,11 @@ const assert = require('node:assert');
 
 process.env.CLIENT_URL = 'http://localhost:3000';
 
+// These tests decide for themselves whether an API key exists, so a key that
+// happens to be set in the developer's shell must not leak into them.
+delete process.env.RESEND_API_KEY;
+delete process.env.EMAIL_FROM;
+
 const email = require('../utils/email');
 
 const sampleOrder = {
