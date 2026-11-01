@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import PasswordField from '../components/PasswordField';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -24,6 +25,8 @@ export default function Login() {
     }
   };
 
+  if (user) return <Navigate to="/" replace />;
+
   return (
     <div className="auth-shell">
       <div className="auth-panel">
@@ -39,23 +42,15 @@ export default function Login() {
             Email
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
             />
           </label>
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-            />
-          </label>
-          {error && <p className="error-text">{error}</p>}
+          <PasswordField label="Password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
+          {error && <p className="error-text" role="alert">{error}</p>}
           <button type="submit" className="btn-accent" disabled={loading}>
             {loading ? 'Logging in...' : 'Login'}
           </button>

@@ -8,6 +8,8 @@ process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/unused';
 process.env.JWT_SECRET = 'test-secret';
 process.env.PAYSTACK_SECRET_KEY = 'sk_test_secret';
 process.env.CLIENT_URL = 'http://localhost:3000';
+// Never let tests reach the real email service, even if backend/.env holds a key.
+process.env.RESEND_API_KEY = '';
 
 const app = require('../server');
 

@@ -9,6 +9,8 @@ process.env.MONGO_URI =
 process.env.JWT_SECRET = 'test-secret';
 process.env.PAYSTACK_SECRET_KEY = 'sk_test_secret';
 process.env.CLIENT_URL = 'http://localhost:3000';
+// Never let tests reach the real email service, even if backend/.env holds a key.
+process.env.RESEND_API_KEY = '';
 
 const mongoose = require('mongoose');
 const app = require('../server');
@@ -159,7 +161,7 @@ test('password change requires the current password and takes effect', async () 
   const wrong = await call('/api/auth/me/password', {
     method: 'PUT',
     token: other.token,
-    body: { currentPassword: 'nope-nope', newPassword: 'brand-new-pass' },
+    body: { currentPassword: 'nope-nope', newPassword: 'brand-new-pass9' },
   });
   assert.strictEqual(wrong.status, 401);
 
@@ -173,13 +175,13 @@ test('password change requires the current password and takes effect', async () 
   const ok = await call('/api/auth/me/password', {
     method: 'PUT',
     token: other.token,
-    body: { currentPassword: 'secret123', newPassword: 'brand-new-pass' },
+    body: { currentPassword: 'secret123', newPassword: 'brand-new-pass9' },
   });
   assert.strictEqual(ok.status, 200);
 
   const login = await call('/api/auth/login', {
     method: 'POST',
-    body: { email: 'other@example.com', password: 'brand-new-pass' },
+    body: { email: 'other@example.com', password: 'brand-new-pass9' },
   });
   assert.strictEqual(login.status, 200);
 });

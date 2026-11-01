@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import PasswordField, { passwordIsStrong } from '../components/PasswordField';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -8,7 +9,7 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -25,6 +26,8 @@ export default function Register() {
     }
   };
 
+  if (user) return <Navigate to="/" replace />;
+
   return (
     <div className="auth-shell">
       <div className="auth-panel">
@@ -40,6 +43,7 @@ export default function Register() {
             Full Name
             <input
               type="text"
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
@@ -50,25 +54,16 @@ export default function Register() {
             Email
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
             />
           </label>
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              minLength={6}
-              required
-            />
-          </label>
-          {error && <p className="error-text">{error}</p>}
-          <button type="submit" className="btn-accent" disabled={loading}>
+          <PasswordField label="Password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" showRules placeholder="Choose a strong password" />
+          {error && <p className="error-text" role="alert">{error}</p>}
+          <button type="submit" className="btn-accent" disabled={loading || !passwordIsStrong(password)}>
             {loading ? 'Creating account...' : 'Register'}
           </button>
           <p className="auth-switch">

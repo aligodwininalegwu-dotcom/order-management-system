@@ -167,7 +167,7 @@ export default function Account() {
             <input
               type="password"
               autoComplete="new-password"
-              minLength={6}
+              minLength={8}
               value={passwords.newPassword}
               onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
               required
@@ -178,7 +178,7 @@ export default function Account() {
             <input
               type="password"
               autoComplete="new-password"
-              minLength={6}
+              minLength={8}
               value={passwords.confirm}
               onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
               required

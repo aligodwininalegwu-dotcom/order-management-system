@@ -23,7 +23,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Please add a password'],
-      minlength: 6,
+      minlength: 8,
       select: false, // Excludes password from query results by default
     },
     phone: {
@@ -48,6 +48,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    // Brute-force protection: consecutive failed logins and a temporary lock.
+    failedLoginAttempts: { type: Number, default: 0, select: false },
+    lockUntil: { type: Date, select: false },
+    // Tokens issued before this moment are rejected (set whenever the password changes).
+    passwordChangedAt: { type: Date, select: false },
   },
   {
     timestamps: true, // Adds createdAt and updatedAt automatically
@@ -63,6 +68,7 @@ userSchema.pre('save', async function (next) {
 
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  if (!this.isNew) this.passwordChangedAt = new Date();
   next();
 });
 

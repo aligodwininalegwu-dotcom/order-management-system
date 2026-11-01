@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useUI } from '../context/UIContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { itemCount } = useCart();
+  const { openCart } = useUI();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -40,12 +42,12 @@ export default function Navbar() {
         </NavLink>
         {user && <NavLink to="/orders">Orders</NavLink>}
         {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
-        <NavLink to="/cart" className="navbar-cart">
+        <button type="button" className="navbar-cart nav-button" onClick={openCart} aria-haspopup="dialog">
           Cart
           <span className="cart-count" aria-label={`${itemCount} items`}>
             {itemCount}
           </span>
-        </NavLink>
+        </button>
         {user ? (
           <>
             <NavLink to="/account" className="navbar-user-link">

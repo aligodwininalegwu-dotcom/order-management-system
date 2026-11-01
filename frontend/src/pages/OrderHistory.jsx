@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { payForOrder } from '../api/payments';
+import { useUI } from '../context/UIContext';
 import { formatDate, formatNaira } from '../utils/format';
 
 export default function OrderHistory() {
@@ -9,6 +10,7 @@ export default function OrderHistory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const { confirm } = useUI();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,9 +30,14 @@ export default function OrderHistory() {
   }, []);
 
   const handleCancel = async (orderId) => {
-    if (!window.confirm('Cancel this order? This cannot be undone.')) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Cancel this order?',
+      message: 'The reserved items go back into stock. This cannot be undone.',
+      confirmLabel: 'Cancel order',
+      cancelLabel: 'Keep order',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusyId(orderId);
     setError('');
     try {

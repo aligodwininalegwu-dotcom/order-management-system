@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { payForOrder } from '../api/payments';
+import { useUI } from '../context/UIContext';
 import { formatDate, formatNaira } from '../utils/format';
 
 // The journey of an order, in sequence. A step is "done" once the order
@@ -28,6 +29,7 @@ export default function OrderDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const { confirm } = useUI();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,7 +59,14 @@ export default function OrderDetail() {
   };
 
   const handleCancel = async () => {
-    if (!window.confirm('Cancel this order? This cannot be undone.')) return;
+    const ok = await confirm({
+      title: 'Cancel this order?',
+      message: 'The reserved items go back into stock. This cannot be undone.',
+      confirmLabel: 'Cancel order',
+      cancelLabel: 'Keep order',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusy(true);
     setError('');
     try {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { formatNaira } from '../../utils/format';
+import { useUI } from '../../context/UIContext';
 
 const emptyForm = {
   name: '',
@@ -19,6 +20,7 @@ export default function AdminProducts() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null); // null = creating a new product
   const [saving, setSaving] = useState(false);
+  const { confirm } = useUI();
 
   const loadProducts = async () => {
     try {
@@ -86,9 +88,14 @@ export default function AdminProducts() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this product? This cannot be undone.')) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Delete this product?',
+      message: 'It will be removed from the store for good. Past orders keep their own copy of the name and price.',
+      confirmLabel: 'Delete product',
+      cancelLabel: 'Keep product',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/products/${id}`);
       await loadProducts();

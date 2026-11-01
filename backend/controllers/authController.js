@@ -1,8 +1,15 @@
-﻿const asyncHandler = require('express-async-handler');
+const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const User = require('../models/User');
 const generateToken = require('../utils/generateToken');
 const { emailEnabled, sendPasswordReset } = require('../utils/email');
+const { validatePassword } = require('../utils/passwordPolicy');
+const bcrypt = require('bcryptjs');
+
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+// Used to spend the same time on unknown emails as on real ones (no timing hint).
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser-1', 10);
 
 // Coerce to a lowercase string so a JSON body like {"email": {"$gt": ""}}
 // can never reach a Mongo query as an operator object.
@@ -22,6 +29,12 @@ const registerUser = asyncHandler(async (req, res) => {
   if (!name || !email || !password) {
     res.status(400);
     throw new Error('Please provide name, email, and password');
+  }
+
+  const passwordProblem = validatePassword(password);
+  if (passwordProblem) {
+    res.status(400);
+    throw new Error(passwordProblem);
   }
 
   const userExists = await User.findOne({ email });
@@ -68,9 +81,34 @@ const loginUser = asyncHandler(async (req, res) => {
 
   // .select('+password') is required here because the User model excludes
   // the password field by default (select: false).
-  const user = await User.findOne({ email }).select('+password');
+  const user = await User.findOne({ email }).select('+password +failedLoginAttempts +lockUntil');
 
-  if (user && (await user.matchPassword(password))) {
+  if (user && user.lockUntil && user.lockUntil > Date.now()) {
+    const minutes = Math.ceil((user.lockUntil - Date.now()) / 60000);
+    res.status(429);
+    throw new Error(`Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+  }
+
+  if (!user) {
+    await bcrypt.compare(password, DUMMY_HASH);
+  }
+
+  const passwordMatches = user ? await user.matchPassword(password) : false;
+
+  if (user && !passwordMatches) {
+    const attempts = (user.failedLoginAttempts || 0) + 1;
+    const update =
+      attempts >= MAX_FAILED_LOGINS
+        ? { failedLoginAttempts: 0, lockUntil: new Date(Date.now() + LOCK_MINUTES * 60000) }
+        : { failedLoginAttempts: attempts };
+    await User.updateOne({ _id: user._id }, { $set: update });
+    if (attempts >= MAX_FAILED_LOGINS) console.warn(`Account ${user._id} locked for ${LOCK_MINUTES} minutes after repeated failed logins`);
+  }
+
+  if (user && passwordMatches) {
+    if (user.failedLoginAttempts || user.lockUntil) {
+      await User.updateOne({ _id: user._id }, { $set: { failedLoginAttempts: 0 }, $unset: { lockUntil: 1 } });
+    }
     res.status(200).json({
       success: true,
       data: {
@@ -166,9 +204,10 @@ const forgotPassword = asyncHandler(async (req, res) => {
 const resetPassword = asyncHandler(async (req, res) => {
   const password = String(req.body.password ?? '');
 
-  if (password.length < 6) {
+  const resetProblem = validatePassword(password);
+  if (resetProblem) {
     res.status(400);
-    throw new Error('Password must be at least 6 characters');
+    throw new Error(resetProblem);
   }
 
   const hashedToken = crypto
@@ -240,9 +279,10 @@ const changePassword = asyncHandler(async (req, res) => {
   const currentPassword = String(req.body.currentPassword ?? '');
   const newPassword = String(req.body.newPassword ?? '');
 
-  if (newPassword.length < 6) {
+  const newProblem = validatePassword(newPassword);
+  if (newProblem) {
     res.status(400);
-    throw new Error('New password must be at least 6 characters');
+    throw new Error(newProblem);
   }
 
   const user = await User.findById(req.user._id).select('+password');

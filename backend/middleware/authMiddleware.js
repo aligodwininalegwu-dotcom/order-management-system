@@ -1,4 +1,4 @@
-﻿const jwt = require('jsonwebtoken');
+const jwt = require('jsonwebtoken');
 const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
 
@@ -28,11 +28,17 @@ const protect = asyncHandler(async (req, res, next) => {
   }
 
   // Attach the user to the request, excluding the password field.
-  req.user = await User.findById(decoded.id).select('-password');
+  req.user = await User.findById(decoded.id).select('-password +passwordChangedAt');
 
   if (!req.user) {
     res.status(401);
     throw new Error('Not authorized, user no longer exists');
+  }
+
+  // A password change (or reset) signs the user out everywhere else.
+  if (req.user.passwordChangedAt && decoded.iat < Math.floor(req.user.passwordChangedAt.getTime() / 1000)) {
+    res.status(401);
+    throw new Error('Your password was changed. Please log in again.');
   }
 
   next();

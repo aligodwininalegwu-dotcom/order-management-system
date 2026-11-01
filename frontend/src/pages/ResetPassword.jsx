@@ -51,8 +51,8 @@ export default function ResetPassword() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              minLength={6}
+              placeholder="8+ characters, a letter and a number"
+              minLength={8}
               required
             />
           </label>
@@ -63,7 +63,7 @@ export default function ResetPassword() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter your new password"
-              minLength={6}
+              minLength={8}
               required
             />
           </label>

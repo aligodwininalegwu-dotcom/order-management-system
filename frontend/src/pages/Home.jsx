@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/ProductCard';
+import Reveal from '../components/Reveal';
+import Icon from '../components/Icon';
 
 const SORTS = {
   featured: { label: 'Featured', compare: null },
@@ -76,6 +78,7 @@ export default function Home() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [sort, setSort] = useState('featured');
+  const deferredSearch = useDeferredValue(search); // keeps typing smooth while the grid re-filters
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,13 +106,13 @@ export default function Home() {
       if (!group.image && product.imageUrl) group.image = product.imageUrl;
       groups.set(product.category, group);
     });
-    return [...groups.values()];
+    return [...groups.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [products]);
 
   const categories = useMemo(() => ['All', ...categoryTiles.map((tile) => tile.name)], [categoryTiles]);
 
   const visible = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = deferredSearch.trim().toLowerCase();
     const filtered = products.filter(
       (product) =>
         (category === 'All' || product.category === category) &&
@@ -118,8 +121,11 @@ export default function Home() {
           product.description.toLowerCase().includes(term))
     );
     const { compare } = SORTS[sort];
-    return compare ? [...filtered].sort(compare) : filtered;
-  }, [products, search, category, sort]);
+    if (compare) return [...filtered].sort(compare);
+    // Featured: largest categories first, newest first inside each category.
+    const rank = new Map(categoryTiles.map((tile, i) => [tile.name, i]));
+    return [...filtered].sort((a, b) => rank.get(a.category) - rank.get(b.category));
+  }, [products, deferredSearch, category, sort, categoryTiles]);
 
   const showCategory = (name) => {
     setCategory(name);
@@ -151,9 +157,24 @@ export default function Home() {
             </Link>
           )}
         </div>
+
+        <div className="hero-art" aria-hidden="true">
+          <div className="glass-chip float-a">
+            <span className="chip-icon"><Icon name="shield" size={20} /></span>
+            <span><strong>Secure checkout</strong><small>Verified with Paystack</small></span>
+          </div>
+          <div className="glass-chip float-b">
+            <span className="chip-icon"><Icon name="truck" size={20} /></span>
+            <span><strong>Order tracking</strong><small>From payment to delivery</small></span>
+          </div>
+          <div className="glass-chip float-c">
+            <span className="chip-icon"><Icon name="receipt" size={20} /></span>
+            <span><strong>Instant receipts</strong><small>Print or save as PDF</small></span>
+          </div>
+        </div>
       </section>
 
-      <ul className="trust-bar" aria-label="Why shop with us">
+      <Reveal as="ul" className="trust-bar" aria-label="Why shop with us">
         {TRUST_POINTS.map((point) => (
           <li key={point.title} className="trust-item">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -165,10 +186,10 @@ export default function Home() {
             </div>
           </li>
         ))}
-      </ul>
+      </Reveal>
 
       {categoryTiles.length > 1 && (
-        <section className="home-section" aria-labelledby="categories-title">
+        <Reveal as="section" className="home-section" aria-labelledby="categories-title">
           <div className="section-head">
             <span className="eyebrow">Browse</span>
             <h2 id="categories-title">Shop by category</h2>
@@ -189,7 +210,7 @@ export default function Home() {
               </button>
             ))}
           </div>
-        </section>
+        </Reveal>
       )}
 
       <section id="catalogue" className="home-section" aria-labelledby="catalogue-title">
@@ -272,14 +293,14 @@ export default function Home() {
 
         {!loading && visible.length > 0 && (
           <div className="product-grid">
-            {visible.map((product) => (
-              <ProductCard key={product._id} product={product} />
+            {visible.map((product, index) => (
+              <ProductCard key={product._id} product={product} index={index} />
             ))}
           </div>
         )}
       </section>
 
-      <section className="home-section" aria-labelledby="how-title">
+      <Reveal as="section" className="home-section" aria-labelledby="how-title">
         <div className="section-head section-head-center">
           <span className="eyebrow">How it works</span>
           <h2 id="how-title">From cart to doorstep, in four steps</h2>
@@ -293,7 +314,7 @@ export default function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </Reveal>
 
       <section id="faq" className="home-section faq-section" aria-labelledby="faq-title">
         <div className="section-head">

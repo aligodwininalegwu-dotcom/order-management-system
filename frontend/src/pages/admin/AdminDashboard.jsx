@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import { formatDate, formatNaira } from '../../utils/format';
+import AnimatedNumber from '../../components/AnimatedNumber';
 
 const STATUS_ORDER = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -100,23 +101,23 @@ export default function AdminDashboard() {
       <div className="stat-grid">
         <StatCard
           label="Revenue · 30 days"
-          value={formatNaira(revenue.last30Days)}
+          value={<AnimatedNumber value={revenue.last30Days} format={formatNaira} />}
           delta={delta}
           hint=" vs previous 30 days"
         />
         <StatCard
           label="Orders"
-          value={orders.total.toLocaleString()}
+          value={<AnimatedNumber value={orders.total} />}
           hint={`${orders.awaitingPayment} awaiting payment`}
         />
         <StatCard
           label="Average order value"
-          value={formatNaira(revenue.averageOrderValue)}
+          value={<AnimatedNumber value={revenue.averageOrderValue} format={formatNaira} />}
           hint={`${revenue.paidOrdersLast30Days} paid orders`}
         />
         <StatCard
           label="Customers"
-          value={customers.toLocaleString()}
+          value={<AnimatedNumber value={customers} />}
           hint={`${activeProducts} active products`}
         />
       </div>

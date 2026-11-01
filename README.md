@@ -8,7 +8,8 @@ A full-stack online store with customer accounts, a product catalogue, order man
 
 **Customers**
 - Register, log in, and reset a forgotten password
-- Browse and search products, view product details
+- Browse and search a 41-product catalogue across six categories, view product details
+- Glass-style interface with animated motion, a slide-in cart drawer, floating cart and back-to-top buttons, and reduced-motion support
 - Persistent shopping cart (survives page refreshes)
 - Checkout with Paystack, with server-side payment verification
 - Order history with a step-by-step tracking timeline (placed → paid → processing → shipped → delivered)
@@ -43,7 +44,11 @@ frontend/
 - **Server-side pricing.** Names and prices are read from the database when an order is placed; client-sent prices are ignored.
 - **No overselling.** Stock is reserved with a single conditional `$inc` per product, so two simultaneous orders cannot both take the last unit. Failed or cancelled orders return their stock.
 - **Payments are verified, not trusted.** The backend confirms every payment with Paystack, checks the amount charged matches the order, and handles each payment idempotently. A signed webhook (`POST /api/transactions/webhook`) also settles payments if the customer closes the browser before returning.
-- **Security.** Helmet headers, CORS limited to `CLIENT_URL`, rate limiting (stricter on login/register/password reset), request size limits, input coercion against NoSQL operator injection, field whitelisting on product updates, hashed password-reset tokens, bcrypt password hashing.
+- **Security.** Layered defences:
+  - *Accounts:* bcrypt hashing, a password policy (8+ characters with a letter and a digit), lockout for 15 minutes after 5 failed logins, identical errors for unknown and wrong credentials, and tokens that stop working after a password change.
+  - *Input:* MongoDB operators (`$...`) are stripped from bodies, queries and params; product fields are length- and type-checked; request sizes are capped.
+  - *Abuse:* rate limits (stricter on login, register, password reset, order creation and payment start) and automatic cancellation of unpaid orders after `ORDER_HOLD_HOURS`, so abandoned carts cannot hoard stock.
+  - *Browser:* Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, Permissions-Policy, `no-store` on API responses, and CORS limited to `CLIENT_URL`.
 
 ## Getting started
 
@@ -123,6 +128,19 @@ Use Paystack **test** keys. In the Paystack dashboard, set the webhook URL to `h
 | GET | `/api/health` | Public |
 
 ## Deployment
+
+### Option A: one service (simplest)
+
+The Express server can serve the built React app, so the whole store runs from a single address. `render.yaml` is set up for this.
+
+1. Create a MongoDB database (Atlas or any hosted MongoDB) and copy its connection string.
+2. On Render choose *New → Blueprint* and select this repository. Fill in `MONGO_URI`, `JWT_SECRET` (a long random string), `CLIENT_URL` (the service's own `https://...onrender.com` address), and the Paystack and Resend keys.
+3. The build compiles the frontend with `VITE_API_URL=/api`, and `SERVE_CLIENT=true` makes the server host it. Check `/api/health`.
+4. Seed the catalogue with `npm run seed` and promote your account with `npm run make-admin -- you@example.com`, as in step 6 below.
+
+To run the same mode locally: `npm run build` in the repository root, then start the backend with `SERVE_CLIENT=true`.
+
+### Option B: separate API and frontend
 
 Recommended free-tier setup: **MongoDB Atlas** (database), **Render** (API), **Vercel** (frontend).
 

@@ -1,8 +1,12 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
+import { UIProvider } from './context/UIContext';
+import CartDrawer from './components/CartDrawer';
+import FloatingActions from './components/FloatingActions';
+import RouteEffects from './components/RouteEffects';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -39,19 +43,32 @@ const PageLoader = () => (
 
 const protectedPage = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
 
+// Re-mounting on every path change replays the page-in animation.
+function RouteFade({ children }) {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="route-fade">
+      {children}
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
         <CartProvider>
           <ToastProvider>
+            <UIProvider>
             <BrowserRouter>
               <a href="#main" className="skip-link">
                 Skip to content
               </a>
+              <RouteEffects />
               <Navbar />
-              <main id="main">
+              <main id="main" tabIndex={-1}>
                 <Suspense fallback={<PageLoader />}>
+                  <RouteFade>
                   <Routes>
                     <Route path="/" element={<Home />} />
                     <Route path="/products/:id" element={<ProductDetail />} />
@@ -84,10 +101,14 @@ export default function App() {
 
                     <Route path="*" element={<NotFound />} />
                   </Routes>
+                  </RouteFade>
                 </Suspense>
               </main>
               <Footer />
+              <CartDrawer />
+              <FloatingActions />
             </BrowserRouter>
+            </UIProvider>
           </ToastProvider>
         </CartProvider>
       </AuthProvider>
